@@ -12,11 +12,11 @@
       --card: #131c31;
       --card-2: #19243d;
       --accent: #38bdf8;
+      --gold: #eab308;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #2a3958;
       --ok: #22c55e;
-      --gold: #eab308;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 52px; }
@@ -40,12 +40,13 @@
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 9px 12px; font-size: 0.88rem;
     }
-    textarea { width: 100%; min-height: 78px; margin-top: 8px; resize: vertical; }
+    textarea { width: 100%; min-height: 76px; margin-top: 8px; resize: vertical; }
     button { cursor: pointer; font-weight: 600; }
     .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
     .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; }
     .btn-gold { background: var(--gold); border-color: var(--gold); color: #1c1917; }
     .box { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .box img { width: 100%; height: 170px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
     .muted { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
     .status-msg { margin-top: 8px; font-size: 0.85rem; color: #86efac; min-height: 20px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -67,7 +68,7 @@
   <header>
     <div class="brand">
       <h1>Aurelia Academy Portal</h1>
-      <span id="roleBadge" class="pill">Student Mode</span>
+      <span id="roleBadge" class="pill">Guest — Sign In Required</span>
     </div>
     <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn-gold" onclick="window.print()">Print Report</button>
@@ -77,29 +78,72 @@
   </header>
 
   <div class="wrap">
-    <!-- Sign-In & Bulk Student Roster -->
+    <!-- Sign-In Section: Students via Gmail + Roll No | Teachers via OTP -->
     <section id="authSection" class="card">
-      <h2>Portal Sign-In & Student Safety Notice</h2>
+      <h2>Sign In — Students (Gmail & Roll No) or Teachers (OTP)</h2>
       <p class="muted">
-        Official school portal for notices, homework, timetable, holidays, programs, trips, attendance, marks, and study notes.
+        Locked WhatsApp Alert Number: <strong>+91 9536136228</strong> (fixed in code; cannot be edited).
         <strong>Safety rule:</strong> Never enter your bank PIN, OTP, or card details on any web form.
       </p>
+
       <div class="form-row">
-        <select id="studentSelect" onchange="renderAll()"></select>
-        <select id="modeSelect" onchange="updateMode()">
-          <option value="student">Student View</option>
-          <option value="teacher">Teacher / Admin View</option>
+        <select id="loginTypeSelect" onchange="toggleLoginFields()">
+          <option value="student">Student Sign In (Gmail + Roll Number)</option>
+          <option value="teacher">Teacher Sign In (Request & Verify OTP)</option>
         </select>
-        <input type="password" id="teacherCodeInput" class="hidden" placeholder="Teacher Passcode (default: 1234)" />
-        <button id="applyModeBtn" class="btn-primary hidden" onclick="verifyTeacherMode()">Unlock Teacher View</button>
+      </div>
+
+      <!-- Student Sign In -->
+      <div id="studentSignInBox" class="form-row">
+        <input type="email" id="studentGmailInput" placeholder="Student Gmail (e.g., student@gmail.com)" />
+        <input type="text" id="studentRollInput" placeholder="Roll Number (e.g., 101)" />
+        <input type="text" id="studentNameInput" placeholder="Student Name (optional)" />
+        <button class="btn-primary" onclick="signInStudent()">Sign In Student</button>
+      </div>
+
+      <!-- Teacher Sign In with OTP -->
+      <div id="teacherSignInBox" class="hidden">
+        <div class="form-row">
+          <input type="text" id="teacherNameInput" placeholder="Teacher Name (e.g., Mr. Sharma)" />
+          <button class="btn-gold" onclick="requestTeacherOtp()">Send / Generate OTP</button>
+          <input type="text" id="teacherOtpInput" placeholder="Enter 6-digit OTP" />
+          <button class="btn-ok" onclick="verifyTeacherOtp()">Verify OTP & Sign In</button>
+        </div>
+        <div id="otpHint" class="muted" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="form-row" style="margin-top:12px;">
+        <label class="muted" style="align-self:center;">Active Student Profile:</label>
+        <select id="studentSelect" onchange="renderAll()"></select>
       </div>
 
       <div id="teacherRosterPanel" class="hidden" style="margin-top: 12px;">
-        <label class="muted"><strong>Bulk Add Students</strong> (one student name per line):</label>
-        <textarea id="bulkStudentsInput" placeholder="Rohan Sharma&#10;Priya Verma&#10;Kabir Singh"></textarea>
+        <label class="muted"><strong>Bulk Add Students</strong> (one name per line):</label>
+        <textarea id="bulkStudentsInput" placeholder="Aarav Sharma&#10;Diya Verma"></textarea>
         <button class="btn-ok" style="margin-top: 6px;" onclick="bulkAddStudents()">Add Student List</button>
       </div>
+
       <div id="safetyStatus" class="status-msg"></div>
+    </section>
+
+    <!-- Visual Campus & Festival Showcase -->
+    <section class="grid-2" style="margin-bottom: 14px;">
+      <div class="box">
+        <img
+          src="https://media.istockphoto.com/id/1358014313/photo/group-of-elementary-students-having-computer-class-with-their-teacher-in-the-classroom.jpg?s=612x612&w=0&k=20&c=3xsykmHXFa9ejL_sP2Xxiow7zdtmKvg15UxXFfgR98Q="
+          alt="Teacher helping elementary students using a laptop in a bright classroom"
+        />
+        <strong>Smart Classroom & Study Portal</strong>
+        <span class="muted">Access notes, homework, attendance, and performance records in one place.</span>
+      </div>
+      <div class="box">
+        <img
+          src="https://cms.nvn.edu.in/uploads/ABC_0372_2_d7fc6e5a41.jpg"
+          alt="Students dressed in traditional outfits on stage during a school festival celebration"
+        />
+        <strong>Festivals, Holidays, Programs & Trips</strong>
+        <span class="muted">Stay updated on festival celebrations, holidays, school events, and educational trips.</span>
+      </div>
     </section>
 
     <!-- Student Summary KPIs -->
@@ -117,35 +161,70 @@
         <div id="kpiEvents" class="kpi-val">0</div>
       </div>
       <div class="card">
-        <div class="kpi-label">Notes Unlocked</div>
+        <div class="kpi-label">Notes & Items Unlocked</div>
         <div id="kpiNotes" class="kpi-val">0</div>
       </div>
     </section>
 
     <div class="tabs">
-      <button class="tab active" data-tab="notices" onclick="switchTab('notices')">Notices & Homework</button>
+      <button class="tab active" data-tab="events" onclick="switchTab('events')">Holidays, Festivals, Programs & Trips</button>
+      <button class="tab" data-tab="notes" onclick="switchTab('notes')">Teacher Paid Listings & Notes</button>
+      <button class="tab" data-tab="notices" onclick="switchTab('notices')">Notices & Homework</button>
       <button class="tab" data-tab="timetable" onclick="switchTab('timetable')">Timetable</button>
-      <button class="tab" data-tab="events" onclick="switchTab('events')">Holidays, Programs & Trips</button>
       <button class="tab" data-tab="academics" onclick="switchTab('academics')">Attendance & Marks</button>
-      <button class="tab" data-tab="notes" onclick="switchTab('notes')">Study Notes</button>
       <button class="tab" data-tab="map" onclick="switchTab('map')">Campus Map</button>
       <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">WhatsApp Alerts</button>
     </div>
 
+    <!-- HOLIDAYS, FESTIVALS, PROGRAMS & TRIPS -->
+    <section id="tab-events" class="card">
+      <h2>Holidays, Festivals, Programs & Trips</h2>
+      <div id="teacherEventForm" class="hidden">
+        <div class="form-row">
+          <input type="text" id="evTitle" placeholder="Title (e.g., Diwali Festival / Hill Trip)" />
+          <select id="evType">
+            <option value="Holiday">Holiday</option>
+            <option value="Festival">Festival</option>
+            <option value="Program">Program</option>
+            <option value="Trip">Trip</option>
+          </select>
+          <input type="date" id="evDate" />
+          <input type="number" id="evFee" placeholder="Fee in ₹ (0 if free)" min="0" />
+          <button class="btn-primary" onclick="addEvent()">Upload Event</button>
+        </div>
+      </div>
+      <div id="eventsGrid" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- TEACHER PAID LISTINGS & STUDY NOTES -->
+    <section id="tab-notes" class="card hidden">
+      <h2>Teacher Paid Listings, Notes & Study Packs</h2>
+      <p class="muted">Teachers can upload notes, guides, or event passes with a price in ₹ to sell to students.</p>
+      <div id="teacherNoteForm" class="hidden">
+        <div class="form-row">
+          <input type="text" id="noteTitle" placeholder="Item / Notes Title" />
+          <input type="number" id="notePrice" placeholder="Price in ₹ (0 = Free)" min="0" />
+          <input type="url" id="noteUrl" placeholder="https://drive.google.com/..." />
+          <button class="btn-primary" onclick="addNote()">Upload For Sale</button>
+        </div>
+      </div>
+      <div id="notesGrid" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+
     <!-- NOTICES & HOMEWORK -->
-    <section id="tab-notices" class="card">
+    <section id="tab-notices" class="card hidden">
       <h2>Notices & Homework Board</h2>
       <div id="teacherNoticeForm" class="hidden">
         <div class="form-row">
-          <input type="text" id="noticeTitle" placeholder="Title (e.g., Maths Worksheet Ch. 4)" />
+          <input type="text" id="noticeTitle" placeholder="Title (e.g., Science Homework)" />
           <select id="noticeType">
             <option value="Homework">Homework</option>
             <option value="Notice">School Notice</option>
           </select>
-          <input type="text" id="noticeDue" placeholder="Due / Date (e.g., Tomorrow)" />
+          <input type="text" id="noticeDue" placeholder="Due / Date" />
           <button class="btn-primary" onclick="addNotice()">Post Update</button>
         </div>
-        <textarea id="noticeBody" placeholder="Write homework instructions or notice details..."></textarea>
+        <textarea id="noticeBody" placeholder="Write notice or homework details..."></textarea>
       </div>
       <div id="noticesGrid" class="grid-2" style="margin-top: 12px;"></div>
     </section>
@@ -163,7 +242,7 @@
             <option value="Friday">Friday</option>
             <option value="Saturday">Saturday</option>
           </select>
-          <input type="text" id="ttPeriod" placeholder="Period / Time (e.g., 09:00 - 09:45)" />
+          <input type="text" id="ttPeriod" placeholder="Time / Period (e.g., 09:00 - 09:45)" />
           <input type="text" id="ttSubject" placeholder="Subject & Teacher" />
           <button class="btn-primary" onclick="addTimetableSlot()">Add Slot</button>
         </div>
@@ -172,25 +251,6 @@
         <thead><tr><th>Day</th><th>Time / Period</th><th>Subject & Teacher</th></tr></thead>
         <tbody id="ttBody"></tbody>
       </table>
-    </section>
-
-    <!-- EVENTS -->
-    <section id="tab-events" class="card hidden">
-      <h2>Holidays, Programs & Trips</h2>
-      <div id="teacherEventForm" class="hidden">
-        <div class="form-row">
-          <input type="text" id="evTitle" placeholder="Title (e.g., Science Trip)" />
-          <select id="evType">
-            <option value="Trip">Trip</option>
-            <option value="Program">Program</option>
-            <option value="Holiday">Holiday</option>
-          </select>
-          <input type="date" id="evDate" />
-          <input type="number" id="evFee" placeholder="Fee in ₹ (0 if free)" min="0" />
-          <button class="btn-primary" onclick="addEvent()">Add Event</button>
-        </div>
-      </div>
-      <div id="eventsGrid" class="grid-2" style="margin-top: 12px;"></div>
     </section>
 
     <!-- ACADEMICS -->
@@ -223,20 +283,6 @@
       </div>
     </section>
 
-    <!-- NOTES -->
-    <section id="tab-notes" class="card hidden">
-      <h2>Teacher Study Notes</h2>
-      <div id="teacherNoteForm" class="hidden">
-        <div class="form-row">
-          <input type="text" id="noteTitle" placeholder="Notes Title" />
-          <input type="number" id="notePrice" placeholder="Price in ₹ (0 = Free)" min="0" />
-          <input type="url" id="noteUrl" placeholder="https://drive.google.com/..." />
-          <button class="btn-primary" onclick="addNote()">Publish Note</button>
-        </div>
-      </div>
-      <div id="notesGrid" class="grid-2" style="margin-top: 12px;"></div>
-    </section>
-
     <!-- MAP -->
     <section id="tab-map" class="card hidden">
       <h2>School Map Location</h2>
@@ -253,44 +299,49 @@
       </iframe>
     </section>
 
-    <!-- WHATSAPP ALERTS -->
+    <!-- WHATSAPP ALERTS (LOCKED TO +91 9536136228) -->
     <section id="tab-alerts" class="card hidden">
       <h2>WhatsApp Activity Alerts</h2>
-      <div class="form-row">
-        <input type="tel" id="waInput" placeholder="WhatsApp number with country code (e.g., 919876543210)" />
-        <button class="btn-primary" onclick="saveWa()">Save Number</button>
-      </div>
+      <p class="muted">
+        All WhatsApp alerts are locked to <strong>+91 9536136228</strong> and cannot be changed by users.
+      </p>
       <div id="waList" class="grid-2" style="margin-top: 12px;"></div>
     </section>
   </div>
 
   <script>
-    const TEACHER_PASSCODE = "1234";
-    const KEY = "aurelia_safe_portal_v2";
+    // Locked WhatsApp number: no one can change it from the UI or overwrite it via saved state
+    const LOCKED_WHATSAPP_NUMBER = "919536136228";
+    const KEY = "aurelia_portal_locked_v3";
+    let generatedTeacherOtp = "";
+
     const defaultData = {
       isTeacher: false,
-      waNumber: "",
+      signedInUser: "",
       mapQuery: "Meerut, Uttar Pradesh, India",
       students: [
-        { id: "s1", name: "Aarav Sharma" },
-        { id: "s2", name: "Diya Verma" }
+        { id: "s1", name: "Aarav Sharma (Roll 101)", gmail: "aarav101@gmail.com", roll: "101" },
+        { id: "s2", name: "Diya Verma (Roll 102)", gmail: "diya102@gmail.com", roll: "102" }
       ],
       notices: [
-        { id: "nt1", title: "Practice Test & Revision", type: "Homework", due: "Friday", body: "Complete Chapter 1-3 exercises and review key formulas." }
+        { id: "nt1", title: "Annual Festival & Exam Prep", type: "Notice", due: "This Week", body: "Check festival schedule and complete revision worksheets." }
       ],
       timetable: [
         { day: "Monday", period: "08:30 - 09:15", subject: "Mathematics — Mr. R. Verma" },
         { day: "Monday", period: "09:15 - 10:00", subject: "Science — Ms. K. Nair" }
       ],
       events: [
-        { id: "e1", title: "Republic Day Holiday", type: "Holiday", date: "2027-01-26", fee: 0 },
-        { id: "e2", title: "Science Exhibition", type: "Program", date: "2027-02-15", fee: 100 },
-        { id: "e3", title: "Educational Field Trip", type: "Trip", date: "2027-03-10", fee: 600 }
+        { id: "e1", title: "Basant Panchami Festival Celebration", type: "Festival", date: "2027-02-11", fee: 50 },
+        { id: "e2", title: "Republic Day Holiday", type: "Holiday", date: "2027-01-26", fee: 0 },
+        { id: "e3", title: "Educational Excursion Trip", type: "Trip", date: "2027-03-10", fee: 650 }
       ],
       joined: {},
       attendance: [{ id: "a1", studentId: "s1", date: "2026-12-16", status: "Present" }],
       performance: [{ id: "p1", studentId: "s1", subject: "Maths", marks: 88 }],
-      notes: [{ id: "n1", title: "Chapter 1-5 Revision Notes", price: 0, url: "https://example.com/notes.pdf" }],
+      notes: [
+        { id: "n1", title: "Board Revision Notes & Practice Set", price: 99, url: "https://example.com/notes.pdf" },
+        { id: "n2", title: "Free Holiday & Festival Calendar PDF", price: 0, url: "https://example.com/calendar.pdf" }
+      ],
       unlocked: {},
       alerts: []
     };
@@ -298,11 +349,13 @@
     let data = JSON.parse(localStorage.getItem(KEY)) || structuredClone(defaultData);
     document.getElementById("evDate").valueAsDate = new Date();
     document.getElementById("attDate").valueAsDate = new Date();
-    document.getElementById("waInput").value = data.waNumber || "";
     document.getElementById("mapInput").value = data.mapQuery || "Meerut, Uttar Pradesh, India";
 
     function save() {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      // Never allow waNumber to be stored or altered
+      const toStore = { ...data };
+      delete toStore.waNumber;
+      localStorage.setItem(KEY, JSON.stringify(toStore));
     }
 
     function setStatus(msg) {
@@ -312,43 +365,70 @@
     function logAlert(text) {
       const stamp = new Date().toLocaleString();
       const full = `${text} (${stamp})`;
-      const clean = (data.waNumber || "").replace(/\D/g, "");
-      const link = clean
-        ? `https://wa.me/${clean}?text=${encodeURIComponent(full)}`
-        : `https://wa.me/?text=${encodeURIComponent(full)}`;
+      const link = `https://wa.me/${LOCKED_WHATSAPP_NUMBER}?text=${encodeURIComponent(full)}`;
       data.alerts.unshift({ text: full, link });
       save();
     }
 
-    function updateMode() {
-      const sel = document.getElementById("modeSelect").value;
-      const codeInput = document.getElementById("teacherCodeInput");
-      const btn = document.getElementById("applyModeBtn");
-      if (sel === "teacher") {
-        codeInput.classList.remove("hidden");
-        btn.classList.remove("hidden");
-      } else {
-        data.isTeacher = false;
-        codeInput.classList.add("hidden");
-        btn.classList.add("hidden");
-        const stName = document.getElementById("studentSelect").selectedOptions[0]?.text || "Student";
-        logAlert(`Student active: ${stName}`);
-        setStatus(`Switched to Student View for ${stName}.`);
-        renderAll();
-      }
+    function toggleLoginFields() {
+      const mode = document.getElementById("loginTypeSelect").value;
+      document.getElementById("studentSignInBox").classList.toggle("hidden", mode !== "student");
+      document.getElementById("teacherSignInBox").classList.toggle("hidden", mode !== "teacher");
     }
 
-    function verifyTeacherMode() {
-      const code = document.getElementById("teacherCodeInput").value.trim();
-      if (code === TEACHER_PASSCODE) {
-        data.isTeacher = true;
-        document.getElementById("teacherCodeInput").value = "";
-        logAlert("Teacher / Admin view activated");
-        setStatus("Teacher / Admin view unlocked.");
-        renderAll();
-      } else {
-        setStatus("Passcode did not match. Default teacher passcode is 1234.");
+    function signInStudent() {
+      const gmail = document.getElementById("studentGmailInput").value.trim().toLowerCase();
+      const roll = document.getElementById("studentRollInput").value.trim();
+      const customName = document.getElementById("studentNameInput").value.trim();
+
+      if (!gmail || !gmail.includes("@") || !roll) {
+        return setStatus("Please enter a valid Gmail address and Roll Number.");
       }
+
+      let student = data.students.find((s) => s.roll === roll || s.gmail === gmail);
+      if (!student) {
+        const displayName = customName ? `${customName} (Roll ${roll})` : `Student Roll ${roll}`;
+        student = { id: "s_" + Date.now(), name: displayName, gmail, roll };
+        data.students.push(student);
+      } else {
+        student.gmail = gmail;
+        student.roll = roll;
+      }
+
+      data.isTeacher = false;
+      data.signedInUser = `${student.name} • ${gmail}`;
+      document.getElementById("studentSelect").value = student.id;
+      logAlert(`Student Sign-In: ${student.name} (Roll: ${roll}, Gmail: ${gmail})`);
+      save();
+      setStatus(`Signed in as ${student.name} (${gmail}).`);
+      renderAll();
+    }
+
+    function requestTeacherOtp() {
+      const tName = document.getElementById("teacherNameInput").value.trim() || "Teacher";
+      generatedTeacherOtp = String(Math.floor(100000 + Math.random() * 900000));
+      document.getElementById("otpHint").textContent =
+        `OTP generated for ${tName}: ${generatedTeacherOtp} (Enter this 6-digit OTP to sign in).`;
+      logAlert(`Teacher OTP requested by ${tName}`);
+      save();
+      setStatus(`6-digit OTP sent/generated for ${tName}. Enter it to verify.`);
+    }
+
+    function verifyTeacherOtp() {
+      const tName = document.getElementById("teacherNameInput").value.trim() || "Teacher";
+      const entered = document.getElementById("teacherOtpInput").value.trim();
+      if (!generatedTeacherOtp || entered !== generatedTeacherOtp) {
+        return setStatus("Invalid or expired OTP. Click 'Send / Generate OTP' first.");
+      }
+      data.isTeacher = true;
+      data.signedInUser = `Teacher: ${tName} (OTP Verified)`;
+      generatedTeacherOtp = "";
+      document.getElementById("teacherOtpInput").value = "";
+      document.getElementById("otpHint").textContent = "OTP verified.";
+      logAlert(`Teacher Sign-In (OTP Verified): ${tName}`);
+      save();
+      setStatus(`Teacher ${tName} signed in with OTP.`);
+      renderAll();
     }
 
     function bulkAddStudents() {
@@ -359,11 +439,12 @@
         .filter(Boolean);
       if (!lines.length) return setStatus("Paste at least one student name first.");
       lines.forEach((name, idx) => {
-        data.students.push({ id: "s_" + Date.now() + "_" + idx, name });
+        const roll = String(200 + data.students.length + idx + 1);
+        data.students.push({ id: "s_" + Date.now() + "_" + idx, name: `${name} (Roll ${roll})`, gmail: "", roll });
       });
       document.getElementById("bulkStudentsInput").value = "";
       save();
-      setStatus(`Added ${lines.length} student(s) to the list.`);
+      setStatus(`Added ${lines.length} student(s).`);
       renderAll();
     }
 
@@ -397,7 +478,7 @@
 
     function switchTab(name) {
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-      ["notices", "timetable", "events", "academics", "notes", "map", "alerts"].forEach((id) => {
+      ["events", "notes", "notices", "timetable", "academics", "map", "alerts"].forEach((id) => {
         document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
       });
     }
@@ -412,7 +493,7 @@
       document.getElementById("evTitle").value = "";
       document.getElementById("evFee").value = "";
       save();
-      setStatus(`Added "${title}" to the calendar.`);
+      setStatus(`Uploaded ${type}: "${title}".`);
       renderAll();
     }
 
@@ -423,9 +504,9 @@
       if (!ev) return;
       data.joined[stId] = data.joined[stId] || [];
       if (!data.joined[stId].includes(id)) data.joined[stId].push(id);
-      logAlert(`${stName} registered for ${ev.type}: ${ev.title} (Fee: ₹${ev.fee})`);
+      logAlert(`${stName} joined ${ev.type}: ${ev.title} (Amount: ₹${ev.fee})`);
       save();
-      setStatus(`${stName} registered for "${ev.title}". Fee due: ₹${ev.fee}.`);
+      setStatus(`${stName} joined "${ev.title}" (₹${ev.fee}).`);
       renderAll();
     }
 
@@ -457,13 +538,13 @@
       const title = document.getElementById("noteTitle").value.trim();
       const price = Math.max(0, Number(document.getElementById("notePrice").value || 0));
       const url = document.getElementById("noteUrl").value.trim();
-      if (!title || !url) return setStatus("Please enter note title and link.");
+      if (!title || !url) return setStatus("Please enter title and link.");
       data.notes.unshift({ id: "n_" + Date.now(), title, price, url });
       document.getElementById("noteTitle").value = "";
       document.getElementById("notePrice").value = "";
       document.getElementById("noteUrl").value = "";
       save();
-      setStatus(`Published note "${title}".`);
+      setStatus(`Uploaded listing "${title}" (₹${price}).`);
       renderAll();
     }
 
@@ -474,9 +555,9 @@
       if (!note) return;
       data.unlocked[stId] = data.unlocked[stId] || [];
       if (!data.unlocked[stId].includes(id)) data.unlocked[stId].push(id);
-      logAlert(`${stName} unlocked note: ${note.title} (₹${note.price})`);
+      logAlert(`${stName} unlocked listing: ${note.title} (Amount: ₹${note.price})`);
       save();
-      setStatus(`Unlocked "${note.title}".`);
+      setStatus(`Unlocked "${note.title}" (₹${note.price}).`);
       renderAll();
     }
 
@@ -485,12 +566,6 @@
       data.mapQuery = q;
       document.getElementById("mapFrame").src = `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
       save();
-    }
-
-    function saveWa() {
-      data.waNumber = document.getElementById("waInput").value.trim();
-      save();
-      setStatus("WhatsApp number saved.");
     }
 
     function exportCsv() {
@@ -510,8 +585,13 @@
     }
 
     function renderAll() {
-      document.getElementById("roleBadge").textContent = data.isTeacher ? "Teacher / Admin Mode" : "Student Mode";
-      ["teacherRosterPanel", "teacherNoticeForm", "teacherTimetableForm", "teacherEventForm", "teacherAcademicForm", "teacherNoteForm"].forEach((id) => {
+      document.getElementById("roleBadge").textContent = data.signedInUser
+        ? data.signedInUser
+        : data.isTeacher
+        ? "Teacher Mode"
+        : "Student Mode";
+
+      ["teacherRosterPanel", "teacherEventForm", "teacherNoteForm", "teacherNoticeForm", "teacherTimetableForm", "teacherAcademicForm"].forEach((id) => {
         document.getElementById(id).classList.toggle("hidden", !data.isTeacher);
       });
 
@@ -536,6 +616,46 @@
       const unlockedIds = data.unlocked[stId] || [];
       document.getElementById("kpiNotes").textContent = unlockedIds.length;
 
+      document.getElementById("eventsGrid").innerHTML = data.events
+        .map((ev) => {
+          const isJoined = joinedIds.includes(ev.id);
+          return `
+            <div class="box">
+              <div class="muted">${ev.type} • ${ev.date} • Fee: ₹${ev.fee}</div>
+              <h3>${ev.title}</h3>
+              <div>
+                ${
+                  ev.type === "Holiday"
+                    ? `<span class="pill">Holiday</span>`
+                    : isJoined
+                    ? `<button class="btn-ok">Joined</button>`
+                    : `<button class="btn-primary" onclick="joinEvent('${ev.id}')">Join (${ev.fee > 0 ? "₹" + ev.fee : "Free"})</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.getElementById("notesGrid").innerHTML = data.notes
+        .map((n) => {
+          const open = n.price === 0 || unlockedIds.includes(n.id);
+          return `
+            <div class="box">
+              <div class="muted">Price: ${n.price > 0 ? "₹" + n.price : "Free"}</div>
+              <h3>${n.title}</h3>
+              <div>
+                ${
+                  open
+                    ? `<a href="${n.url}" target="_blank" rel="noopener"><button class="btn-ok">Open Item</button></a>`
+                    : `<button class="btn-primary" onclick="unlockNote('${n.id}')">Unlock (₹${n.price})</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
       document.getElementById("noticesGrid").innerHTML = data.notices
         .map(
           (nt) => `
@@ -552,27 +672,6 @@
         .map((t) => `<tr><td>${t.day}</td><td>${t.period}</td><td>${t.subject}</td></tr>`)
         .join("");
 
-      document.getElementById("eventsGrid").innerHTML = data.events
-        .map((ev) => {
-          const isJoined = joinedIds.includes(ev.id);
-          return `
-            <div class="box">
-              <div class="muted">${ev.type} • ${ev.date} • Fee: ₹${ev.fee}</div>
-              <h3>${ev.title}</h3>
-              <div>
-                ${
-                  ev.type === "Holiday"
-                    ? `<span class="pill">Holiday</span>`
-                    : isJoined
-                    ? `<button class="btn-ok">Registered</button>`
-                    : `<button class="btn-primary" onclick="joinEvent('${ev.id}')">Register (${ev.fee > 0 ? "₹" + ev.fee : "Free"})</button>`
-                }
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
       document.getElementById("attBody").innerHTML = data.attendance
         .map((a) => `<tr><td>${a.date}</td><td>${stMap[a.studentId] || "Student"}</td><td>${a.status}</td></tr>`)
         .join("");
@@ -581,37 +680,18 @@
         .map((p) => `<tr><td>${p.subject}</td><td>${stMap[p.studentId] || "Student"}</td><td>${p.marks}/100</td></tr>`)
         .join("");
 
-      document.getElementById("notesGrid").innerHTML = data.notes
-        .map((n) => {
-          const open = n.price === 0 || unlockedIds.includes(n.id);
-          return `
-            <div class="box">
-              <div class="muted">Price: ${n.price > 0 ? "₹" + n.price : "Free"}</div>
-              <h3>${n.title}</h3>
-              <div>
-                ${
-                  open
-                    ? `<a href="${n.url}" target="_blank" rel="noopener"><button class="btn-ok">Open Notes</button></a>`
-                    : `<button class="btn-primary" onclick="unlockNote('${n.id}')">Unlock Note (₹${n.price})</button>`
-                }
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
       document.getElementById("waList").innerHTML = data.alerts.length
         ? data.alerts
             .map(
               (w) => `
               <div class="box">
                 <div>${w.text}</div>
-                <div><a href="${w.link}" target="_blank" rel="noopener"><button class="btn-ok">Open in WhatsApp</button></a></div>
+                <div><a href="${w.link}" target="_blank" rel="noopener"><button class="btn-ok">Send to +91 9536136228</button></a></div>
               </div>
             `
             )
             .join("")
-        : `<p class="muted">No activity alerts yet.</p>`;
+        : `<p class="muted">No activity alerts logged yet. Alerts will open WhatsApp to +91 9536136228.</p>`;
     }
 
     let deferredPrompt = null;
