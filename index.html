@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelia Academy — Student & Teacher Portal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131c31;
+      --card-2: #19243d;
+      --accent: #38bdf8;
+      --gold: #eab308;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #2a3958;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+    header {
+      background: #080c18; border-bottom: 1px solid var(--border);
+      padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .brand h1 { font-size: 1.1rem; }
+    .pill {
+      display: inline-block; font-size: 0.75rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .wrap { max-width: 1120px; margin: 18px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    input, select, button {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; }
+    .box { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .muted { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+    .status-msg { margin-top: 8px; font-size: 0.85rem; color: #86efac; min-height: 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    .map-frame { width: 100%; height: 280px; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Aurelia Academy Portal</h1>
+      <span id="roleBadge" class="pill">Student Mode</span>
+    </div>
+    <div>
+      <button id="installBtn" class="btn-primary hidden" onclick="installPWA()">Install App</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- Safe Sign-In & Safety Notice -->
+    <section class="card">
+      <h2>Portal Sign-In & Student Safety Notice</h2>
+      <p class="muted">
+        Official school portal for schedules, holidays, programs, trips, attendance, marks, and study notes.
+        <strong>Safety rule:</strong> Never enter your bank PIN, OTP, or card details on any web form.
+      </p>
+      <div class="form-row">
+        <select id="studentSelect" onchange="renderAll()"></select>
+        <select id="modeSelect" onchange="updateMode()">
+          <option value="student">Student View</option>
+          <option value="teacher">Teacher / Admin View</option>
+        </select>
+        <input type="password" id="teacherCodeInput" class="hidden" placeholder="Teacher Passcode (default: 1234)" />
+        <button id="applyModeBtn" class="btn-primary hidden" onclick="verifyTeacherMode()">Unlock Teacher View</button>
+      </div>
+      <div id="safetyStatus" class="status-msg"></div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="events" onclick="switchTab('events')">Holidays, Programs & Trips</button>
+      <button class="tab" data-tab="academics" onclick="switchTab('academics')">Attendance & Marks</button>
+      <button class="tab" data-tab="notes" onclick="switchTab('notes')">Study Notes</button>
+      <button class="tab" data-tab="map" onclick="switchTab('map')">Campus Map</button>
+      <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">WhatsApp Alerts</button>
+    </div>
+
+    <!-- EVENTS -->
+    <section id="tab-events" class="card">
+      <h2>Holidays, Programs & Trips</h2>
+      <div id="teacherEventForm" class="hidden">
+        <div class="form-row">
+          <input type="text" id="evTitle" placeholder="Title (e.g., Science Trip)" />
+          <select id="evType">
+            <option value="Trip">Trip</option>
+            <option value="Program">Program</option>
+            <option value="Holiday">Holiday</option>
+          </select>
+          <input type="date" id="evDate" />
+          <input type="number" id="evFee" placeholder="Fee in ₹ (0 if free)" min="0" />
+          <button class="btn-primary" onclick="addEvent()">Add Event</button>
+        </div>
+      </div>
+      <div id="eventsGrid" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- ACADEMICS -->
+    <section id="tab-academics" class="card hidden">
+      <h2>Attendance & Student Performance</h2>
+      <div id="teacherAcademicForm" class="hidden">
+        <div class="form-row">
+          <input type="date" id="attDate" />
+          <select id="attStatus">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+          </select>
+          <button class="btn-primary" onclick="addAtt()">Save Attendance</button>
+        </div>
+        <div class="form-row">
+          <input type="text" id="perfSub" placeholder="Subject" />
+          <input type="number" id="perfMarks" placeholder="Marks (0-100)" min="0" max="100" />
+          <button class="btn-ok" onclick="addPerf()">Save Marks</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top: 12px;">
+        <table>
+          <thead><tr><th>Date</th><th>Student</th><th>Attendance</th></tr></thead>
+          <tbody id="attBody"></tbody>
+        </table>
+        <table>
+          <thead><tr><th>Subject</th><th>Student</th><th>Marks</th></tr></thead>
+          <tbody id="perfBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section id="tab-notes" class="card hidden">
+      <h2>Teacher Study Notes</h2>
+      <div id="teacherNoteForm" class="hidden">
+        <div class="form-row">
+          <input type="text" id="noteTitle" placeholder="Notes Title" />
+          <input type="number" id="notePrice" placeholder="Price in ₹ (0 = Free)" min="0" />
+          <input type="url" id="noteUrl" placeholder="https://drive.google.com/..." />
+          <button class="btn-primary" onclick="addNote()">Publish Note</button>
+        </div>
+      </div>
+      <div id="notesGrid" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- MAP -->
+    <section id="tab-map" class="card hidden">
+      <h2>School Map Location</h2>
+      <div class="form-row">
+        <input type="text" id="mapInput" value="Meerut, Uttar Pradesh, India" onchange="setMap()" />
+        <button class="btn-primary" onclick="setMap()">Update Map</button>
+      </div>
+      <iframe
+        id="mapFrame"
+        class="map-frame"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.google.com/maps?q=Meerut%2C%20Uttar%20Pradesh%2C%20India&output=embed">
+      </iframe>
+    </section>
+
+    <!-- WHATSAPP ALERTS -->
+    <section id="tab-alerts" class="card hidden">
+      <h2>WhatsApp Activity Alerts</h2>
+      <div class="form-row">
+        <input type="tel" id="waInput" placeholder="WhatsApp number with country code (e.g., 919876543210)" />
+        <button class="btn-primary" onclick="saveWa()">Save Number</button>
+      </div>
+      <div id="waList" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+  </div>
+
+  <script>
+    const TEACHER_PASSCODE = "1234";
+    const KEY = "aurelia_safe_portal_v1";
+    const defaultData = {
+      isTeacher: false,
+      waNumber: "",
+      mapQuery: "Meerut, Uttar Pradesh, India",
+      students: [
+        { id: "s1", name: "Aarav Sharma" },
+        { id: "s2", name: "Diya Verma" }
+      ],
+      events: [
+        { id: "e1", title: "Republic Day Holiday", type: "Holiday", date: "2027-01-26", fee: 0 },
+        { id: "e2", title: "Science Exhibition", type: "Program", date: "2027-02-15", fee: 100 },
+        { id: "e3", title: "Educational Field Trip", type: "Trip", date: "2027-03-10", fee: 600 }
+      ],
+      joined: {},
+      attendance: [{ id: "a1", studentId: "s1", date: "2026-12-16", status: "Present" }],
+      performance: [{ id: "p1", studentId: "s1", subject: "Maths", marks: 88 }],
+      notes: [{ id: "n1", title: "Chapter 1-5 Revision Notes", price: 0, url: "https://example.com/notes.pdf" }],
+      unlocked: {},
+      alerts: []
+    };
+
+    let data = JSON.parse(localStorage.getItem(KEY)) || structuredClone(defaultData);
+    document.getElementById("evDate").valueAsDate = new Date();
+    document.getElementById("attDate").valueAsDate = new Date();
+    document.getElementById("waInput").value = data.waNumber || "";
+    document.getElementById("mapInput").value = data.mapQuery || "Meerut, Uttar Pradesh, India";
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(data));
+    }
+
+    function setStatus(msg) {
+      document.getElementById("safetyStatus").textContent = msg;
+    }
+
+    function logAlert(text) {
+      const stamp = new Date().toLocaleString();
+      const full = `${text} (${stamp})`;
+      const clean = (data.waNumber || "").replace(/\D/g, "");
+      const link = clean
+        ? `https://wa.me/${clean}?text=${encodeURIComponent(full)}`
+        : `https://wa.me/?text=${encodeURIComponent(full)}`;
+      data.alerts.unshift({ text: full, link });
+      save();
+    }
+
+    function updateMode() {
+      const sel = document.getElementById("modeSelect").value;
+      const codeInput = document.getElementById("teacherCodeInput");
+      const btn = document.getElementById("applyModeBtn");
+      if (sel === "teacher") {
+        codeInput.classList.remove("hidden");
+        btn.classList.remove("hidden");
+      } else {
+        data.isTeacher = false;
+        codeInput.classList.add("hidden");
+        btn.classList.add("hidden");
+        const stName = document.getElementById("studentSelect").selectedOptions[0]?.text || "Student";
+        logAlert(`Student active: ${stName}`);
+        setStatus(`Switched to Student View for ${stName}.`);
+        renderAll();
+      }
+    }
+
+    function verifyTeacherMode() {
+      const code = document.getElementById("teacherCodeInput").value.trim();
+      if (code === TEACHER_PASSCODE) {
+        data.isTeacher = true;
+        document.getElementById("teacherCodeInput").value = "";
+        logAlert("Teacher / Admin view activated");
+        setStatus("Teacher / Admin view unlocked.");
+        renderAll();
+      } else {
+        setStatus("Passcode did not match. Default teacher passcode is 1234.");
+      }
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      ["events", "academics", "notes", "map", "alerts"].forEach((id) => {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
+      });
+    }
+
+    function addEvent() {
+      const title = document.getElementById("evTitle").value.trim();
+      const type = document.getElementById("evType").value;
+      const date = document.getElementById("evDate").value;
+      const fee = Math.max(0, Number(document.getElementById("evFee").value || 0));
+      if (!title || !date) return setStatus("Please enter an event title and date.");
+      data.events.unshift({ id: "e_" + Date.now(), title, type, date, fee });
+      document.getElementById("evTitle").value = "";
+      document.getElementById("evFee").value = "";
+      save();
+      setStatus(`Added "${title}" to the calendar.`);
+      renderAll();
+    }
+
+    function joinEvent(id) {
+      const stId = document.getElementById("studentSelect").value;
+      const stName = document.getElementById("studentSelect").selectedOptions[0]?.text || "Student";
+      const ev = data.events.find((x) => x.id === id);
+      if (!ev) return;
+      data.joined[stId] = data.joined[stId] || [];
+      if (!data.joined[stId].includes(id)) data.joined[stId].push(id);
+      logAlert(`${stName} registered for ${ev.type}: ${ev.title} (Fee: ₹${ev.fee})`);
+      save();
+      setStatus(`${stName} registered for "${ev.title}". Fee due: ₹${ev.fee}.`);
+      renderAll();
+    }
+
+    function addAtt() {
+      const stId = document.getElementById("studentSelect").value;
+      const date = document.getElementById("attDate").value;
+      const status = document.getElementById("attStatus").value;
+      if (!date) return;
+      data.attendance.unshift({ id: "a_" + Date.now(), studentId: stId, date, status });
+      save();
+      setStatus("Attendance saved.");
+      renderAll();
+    }
+
+    function addPerf() {
+      const stId = document.getElementById("studentSelect").value;
+      const subject = document.getElementById("perfSub").value.trim();
+      const marks = Number(document.getElementById("perfMarks").value);
+      if (!subject || Number.isNaN(marks)) return setStatus("Please enter subject and marks.");
+      data.performance.unshift({ id: "p_" + Date.now(), studentId: stId, subject, marks });
+      document.getElementById("perfSub").value = "";
+      document.getElementById("perfMarks").value = "";
+      save();
+      setStatus("Marks saved.");
+      renderAll();
+    }
+
+    function addNote() {
+      const title = document.getElementById("noteTitle").value.trim();
+      const price = Math.max(0, Number(document.getElementById("notePrice").value || 0));
+      const url = document.getElementById("noteUrl").value.trim();
+      if (!title || !url) return setStatus("Please enter note title and link.");
+      data.notes.unshift({ id: "n_" + Date.now(), title, price, url });
+      document.getElementById("noteTitle").value = "";
+      document.getElementById("notePrice").value = "";
+      document.getElementById("noteUrl").value = "";
+      save();
+      setStatus(`Published note "${title}".`);
+      renderAll();
+    }
+
+    function unlockNote(id) {
+      const stId = document.getElementById("studentSelect").value;
+      const stName = document.getElementById("studentSelect").selectedOptions[0]?.text || "Student";
+      const note = data.notes.find((x) => x.id === id);
+      if (!note) return;
+      data.unlocked[stId] = data.unlocked[stId] || [];
+      if (!data.unlocked[stId].includes(id)) data.unlocked[stId].push(id);
+      logAlert(`${stName} unlocked note: ${note.title} (₹${note.price})`);
+      save();
+      setStatus(`Unlocked "${note.title}".`);
+      renderAll();
+    }
+
+    function setMap() {
+      const q = document.getElementById("mapInput").value.trim() || "Meerut, Uttar Pradesh, India";
+      data.mapQuery = q;
+      document.getElementById("mapFrame").src = `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
+      save();
+    }
+
+    function saveWa() {
+      data.waNumber = document.getElementById("waInput").value.trim();
+      save();
+      setStatus("WhatsApp number saved.");
+    }
+
+    function renderAll() {
+      document.getElementById("roleBadge").textContent = data.isTeacher ? "Teacher / Admin Mode" : "Student Mode";
+      ["teacherEventForm", "teacherAcademicForm", "teacherNoteForm"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", !data.isTeacher);
+      });
+
+      const picker = document.getElementById("studentSelect");
+      const current = picker.value || data.students[0]?.id;
+      picker.innerHTML = data.students.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+      if (current) picker.value = current;
+      const stId = picker.value;
+      const stMap = Object.fromEntries(data.students.map((s) => [s.id, s.name]));
+
+      const joinedIds = data.joined[stId] || [];
+      document.getElementById("eventsGrid").innerHTML = data.events
+        .map((ev) => {
+          const isJoined = joinedIds.includes(ev.id);
+          return `
+            <div class="box">
+              <div class="muted">${ev.type} • ${ev.date} • Fee: ₹${ev.fee}</div>
+              <h3>${ev.title}</h3>
+              <div>
+                ${
+                  ev.type === "Holiday"
+                    ? `<span class="pill">Holiday</span>`
+                    : isJoined
+                    ? `<button class="btn-ok">Registered</button>`
+                    : `<button class="btn-primary" onclick="joinEvent('${ev.id}')">Register (${ev.fee > 0 ? "₹" + ev.fee : "Free"})</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.getElementById("attBody").innerHTML = data.attendance
+        .map((a) => `<tr><td>${a.date}</td><td>${stMap[a.studentId] || "Student"}</td><td>${a.status}</td></tr>`)
+        .join("");
+
+      document.getElementById("perfBody").innerHTML = data.performance
+        .map((p) => `<tr><td>${p.subject}</td><td>${stMap[p.studentId] || "Student"}</td><td>${p.marks}/100</td></tr>`)
+        .join("");
+
+      const unlockedIds = data.unlocked[stId] || [];
+      document.getElementById("notesGrid").innerHTML = data.notes
+        .map((n) => {
+          const open = n.price === 0 || unlockedIds.includes(n.id);
+          return `
+            <div class="box">
+              <div class="muted">Price: ${n.price > 0 ? "₹" + n.price : "Free"}</div>
+              <h3>${n.title}</h3>
+              <div>
+                ${
+                  open
+                    ? `<a href="${n.url}" target="_blank" rel="noopener"><button class="btn-ok">Open Notes</button></a>`
+                    : `<button class="btn-primary" onclick="unlockNote('${n.id}')">Unlock Note (₹${n.price})</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.getElementById("waList").innerHTML = data.alerts.length
+        ? data.alerts
+            .map(
+              (w) => `
+              <div class="box">
+                <div>${w.text}</div>
+                <div><a href="${w.link}" target="_blank" rel="noopener"><button class="btn-ok">Open in WhatsApp</button></a></div>
+              </div>
+            `
+            )
+            .join("")
+        : `<p class="muted">No activity alerts yet.</p>`;
+    }
+
+    let deferredPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("installBtn").classList.remove("hidden");
+    });
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installBtn").classList.add("hidden");
+    }
+
+    setMap();
+    renderAll();
+  </script>
+</body>
+</html>
