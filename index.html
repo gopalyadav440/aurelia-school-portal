@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aurelia Academy — Student & Teacher Portal</title>
+  <title>Aurelia Academy Portal — Student & Teacher Hub</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1e3a8a" />
   <style>
@@ -12,34 +12,39 @@
       --card: #131c31;
       --card-2: #19243d;
       --accent: #38bdf8;
-      --gold: #eab308;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #2a3958;
       --ok: #22c55e;
+      --gold: #eab308;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 52px; }
     header {
       background: #080c18; border-bottom: 1px solid var(--border);
       padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .brand h1 { font-size: 1.1rem; }
+    .brand h1 { font-size: 1.12rem; }
     .pill {
       display: inline-block; font-size: 0.75rem; padding: 3px 10px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .wrap { max-width: 1120px; margin: 18px auto; padding: 0 16px; }
+    .wrap { max-width: 1140px; margin: 18px auto; padding: 0 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 1.4rem; font-weight: 800; color: #facc15; margin-top: 4px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
-    input, select, button {
+    input, select, textarea, button {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 9px 12px; font-size: 0.88rem;
     }
+    textarea { width: 100%; min-height: 78px; margin-top: 8px; resize: vertical; }
     button { cursor: pointer; font-weight: 600; }
     .btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
     .btn-ok { background: var(--ok); border-color: var(--ok); color: #052e16; }
+    .btn-gold { background: var(--gold); border-color: var(--gold); color: #1c1917; }
     .box { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
     .muted { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
     .status-msg { margin-top: 8px; font-size: 0.85rem; color: #86efac; min-height: 20px; }
@@ -49,6 +54,13 @@
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
     th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
     .map-frame { width: 100%; height: 280px; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+    @media print {
+      header, .tabs, #authSection, #teacherEventForm, #teacherAcademicForm, #teacherNoteForm, #teacherNoticeForm, #teacherTimetableForm, .no-print {
+        display: none !important;
+      }
+      body { background: #fff; color: #000; }
+      .card, .box { background: #fff; color: #000; border-color: #ccc; }
+    }
   </style>
 </head>
 <body>
@@ -57,17 +69,19 @@
       <h1>Aurelia Academy Portal</h1>
       <span id="roleBadge" class="pill">Student Mode</span>
     </div>
-    <div>
+    <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-gold" onclick="window.print()">Print Report</button>
+      <button class="btn-ok" onclick="exportCsv()">Export CSV</button>
       <button id="installBtn" class="btn-primary hidden" onclick="installPWA()">Install App</button>
     </div>
   </header>
 
   <div class="wrap">
-    <!-- Safe Sign-In & Safety Notice -->
-    <section class="card">
+    <!-- Sign-In & Bulk Student Roster -->
+    <section id="authSection" class="card">
       <h2>Portal Sign-In & Student Safety Notice</h2>
       <p class="muted">
-        Official school portal for schedules, holidays, programs, trips, attendance, marks, and study notes.
+        Official school portal for notices, homework, timetable, holidays, programs, trips, attendance, marks, and study notes.
         <strong>Safety rule:</strong> Never enter your bank PIN, OTP, or card details on any web form.
       </p>
       <div class="form-row">
@@ -79,19 +93,89 @@
         <input type="password" id="teacherCodeInput" class="hidden" placeholder="Teacher Passcode (default: 1234)" />
         <button id="applyModeBtn" class="btn-primary hidden" onclick="verifyTeacherMode()">Unlock Teacher View</button>
       </div>
+
+      <div id="teacherRosterPanel" class="hidden" style="margin-top: 12px;">
+        <label class="muted"><strong>Bulk Add Students</strong> (one student name per line):</label>
+        <textarea id="bulkStudentsInput" placeholder="Rohan Sharma&#10;Priya Verma&#10;Kabir Singh"></textarea>
+        <button class="btn-ok" style="margin-top: 6px;" onclick="bulkAddStudents()">Add Student List</button>
+      </div>
       <div id="safetyStatus" class="status-msg"></div>
     </section>
 
+    <!-- Student Summary KPIs -->
+    <section class="kpis">
+      <div class="card">
+        <div class="kpi-label">Attendance %</div>
+        <div id="kpiAttPct" class="kpi-val">0%</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Average Marks</div>
+        <div id="kpiAvgMarks" class="kpi-val">0%</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Events Joined</div>
+        <div id="kpiEvents" class="kpi-val">0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Notes Unlocked</div>
+        <div id="kpiNotes" class="kpi-val">0</div>
+      </div>
+    </section>
+
     <div class="tabs">
-      <button class="tab active" data-tab="events" onclick="switchTab('events')">Holidays, Programs & Trips</button>
+      <button class="tab active" data-tab="notices" onclick="switchTab('notices')">Notices & Homework</button>
+      <button class="tab" data-tab="timetable" onclick="switchTab('timetable')">Timetable</button>
+      <button class="tab" data-tab="events" onclick="switchTab('events')">Holidays, Programs & Trips</button>
       <button class="tab" data-tab="academics" onclick="switchTab('academics')">Attendance & Marks</button>
       <button class="tab" data-tab="notes" onclick="switchTab('notes')">Study Notes</button>
       <button class="tab" data-tab="map" onclick="switchTab('map')">Campus Map</button>
       <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">WhatsApp Alerts</button>
     </div>
 
+    <!-- NOTICES & HOMEWORK -->
+    <section id="tab-notices" class="card">
+      <h2>Notices & Homework Board</h2>
+      <div id="teacherNoticeForm" class="hidden">
+        <div class="form-row">
+          <input type="text" id="noticeTitle" placeholder="Title (e.g., Maths Worksheet Ch. 4)" />
+          <select id="noticeType">
+            <option value="Homework">Homework</option>
+            <option value="Notice">School Notice</option>
+          </select>
+          <input type="text" id="noticeDue" placeholder="Due / Date (e.g., Tomorrow)" />
+          <button class="btn-primary" onclick="addNotice()">Post Update</button>
+        </div>
+        <textarea id="noticeBody" placeholder="Write homework instructions or notice details..."></textarea>
+      </div>
+      <div id="noticesGrid" class="grid-2" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- TIMETABLE -->
+    <section id="tab-timetable" class="card hidden">
+      <h2>Weekly Class Timetable</h2>
+      <div id="teacherTimetableForm" class="hidden">
+        <div class="form-row">
+          <select id="ttDay">
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+          </select>
+          <input type="text" id="ttPeriod" placeholder="Period / Time (e.g., 09:00 - 09:45)" />
+          <input type="text" id="ttSubject" placeholder="Subject & Teacher" />
+          <button class="btn-primary" onclick="addTimetableSlot()">Add Slot</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Day</th><th>Time / Period</th><th>Subject & Teacher</th></tr></thead>
+        <tbody id="ttBody"></tbody>
+      </table>
+    </section>
+
     <!-- EVENTS -->
-    <section id="tab-events" class="card">
+    <section id="tab-events" class="card hidden">
       <h2>Holidays, Programs & Trips</h2>
       <div id="teacherEventForm" class="hidden">
         <div class="form-row">
@@ -182,7 +266,7 @@
 
   <script>
     const TEACHER_PASSCODE = "1234";
-    const KEY = "aurelia_safe_portal_v1";
+    const KEY = "aurelia_safe_portal_v2";
     const defaultData = {
       isTeacher: false,
       waNumber: "",
@@ -190,6 +274,13 @@
       students: [
         { id: "s1", name: "Aarav Sharma" },
         { id: "s2", name: "Diya Verma" }
+      ],
+      notices: [
+        { id: "nt1", title: "Practice Test & Revision", type: "Homework", due: "Friday", body: "Complete Chapter 1-3 exercises and review key formulas." }
+      ],
+      timetable: [
+        { day: "Monday", period: "08:30 - 09:15", subject: "Mathematics — Mr. R. Verma" },
+        { day: "Monday", period: "09:15 - 10:00", subject: "Science — Ms. K. Nair" }
       ],
       events: [
         { id: "e1", title: "Republic Day Holiday", type: "Holiday", date: "2027-01-26", fee: 0 },
@@ -260,9 +351,53 @@
       }
     }
 
+    function bulkAddStudents() {
+      const lines = document
+        .getElementById("bulkStudentsInput")
+        .value.split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!lines.length) return setStatus("Paste at least one student name first.");
+      lines.forEach((name, idx) => {
+        data.students.push({ id: "s_" + Date.now() + "_" + idx, name });
+      });
+      document.getElementById("bulkStudentsInput").value = "";
+      save();
+      setStatus(`Added ${lines.length} student(s) to the list.`);
+      renderAll();
+    }
+
+    function addNotice() {
+      const title = document.getElementById("noticeTitle").value.trim();
+      const type = document.getElementById("noticeType").value;
+      const due = document.getElementById("noticeDue").value.trim() || "General";
+      const body = document.getElementById("noticeBody").value.trim() || "Please check with class teacher.";
+      if (!title) return setStatus("Enter a notice or homework title.");
+      data.notices.unshift({ id: "nt_" + Date.now(), title, type, due, body });
+      document.getElementById("noticeTitle").value = "";
+      document.getElementById("noticeDue").value = "";
+      document.getElementById("noticeBody").value = "";
+      save();
+      setStatus(`Posted ${type}: "${title}".`);
+      renderAll();
+    }
+
+    function addTimetableSlot() {
+      const day = document.getElementById("ttDay").value;
+      const period = document.getElementById("ttPeriod").value.trim();
+      const subject = document.getElementById("ttSubject").value.trim();
+      if (!period || !subject) return setStatus("Enter period time and subject.");
+      data.timetable.push({ day, period, subject });
+      document.getElementById("ttPeriod").value = "";
+      document.getElementById("ttSubject").value = "";
+      save();
+      setStatus(`Added ${day} slot.`);
+      renderAll();
+    }
+
     function switchTab(name) {
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-      ["events", "academics", "notes", "map", "alerts"].forEach((id) => {
+      ["notices", "timetable", "events", "academics", "notes", "map", "alerts"].forEach((id) => {
         document.getElementById("tab-" + id).classList.toggle("hidden", id !== name);
       });
     }
@@ -358,9 +493,25 @@
       setStatus("WhatsApp number saved.");
     }
 
+    function exportCsv() {
+      const stMap = Object.fromEntries(data.students.map((s) => [s.id, s.name]));
+      const rows = [["RecordType", "Student", "Label", "Value"]];
+      data.attendance.forEach((a) => rows.push(["Attendance", stMap[a.studentId] || a.studentId, a.date, a.status]));
+      data.performance.forEach((p) => rows.push(["Marks", stMap[p.studentId] || p.studentId, p.subject, `${p.marks}/100`]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "school-records.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Exported school-records.csv.");
+    }
+
     function renderAll() {
       document.getElementById("roleBadge").textContent = data.isTeacher ? "Teacher / Admin Mode" : "Student Mode";
-      ["teacherEventForm", "teacherAcademicForm", "teacherNoteForm"].forEach((id) => {
+      ["teacherRosterPanel", "teacherNoticeForm", "teacherTimetableForm", "teacherEventForm", "teacherAcademicForm", "teacherNoteForm"].forEach((id) => {
         document.getElementById(id).classList.toggle("hidden", !data.isTeacher);
       });
 
@@ -371,7 +522,36 @@
       const stId = picker.value;
       const stMap = Object.fromEntries(data.students.map((s) => [s.id, s.name]));
 
+      const stAtt = data.attendance.filter((a) => a.studentId === stId);
+      const attPct = stAtt.length ? Math.round((stAtt.filter((a) => a.status === "Present").length / stAtt.length) * 100) : 0;
+      document.getElementById("kpiAttPct").textContent = `${attPct}%`;
+
+      const stPerf = data.performance.filter((p) => p.studentId === stId);
+      const avgMarks = stPerf.length ? Math.round(stPerf.reduce((sum, x) => sum + Number(x.marks || 0), 0) / stPerf.length) : 0;
+      document.getElementById("kpiAvgMarks").textContent = `${avgMarks}%`;
+
       const joinedIds = data.joined[stId] || [];
+      document.getElementById("kpiEvents").textContent = joinedIds.length;
+
+      const unlockedIds = data.unlocked[stId] || [];
+      document.getElementById("kpiNotes").textContent = unlockedIds.length;
+
+      document.getElementById("noticesGrid").innerHTML = data.notices
+        .map(
+          (nt) => `
+          <div class="box">
+            <div class="muted">${nt.type} • Due/Date: ${nt.due}</div>
+            <h3>${nt.title}</h3>
+            <p class="muted">${nt.body}</p>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("ttBody").innerHTML = data.timetable
+        .map((t) => `<tr><td>${t.day}</td><td>${t.period}</td><td>${t.subject}</td></tr>`)
+        .join("");
+
       document.getElementById("eventsGrid").innerHTML = data.events
         .map((ev) => {
           const isJoined = joinedIds.includes(ev.id);
@@ -401,7 +581,6 @@
         .map((p) => `<tr><td>${p.subject}</td><td>${stMap[p.studentId] || "Student"}</td><td>${p.marks}/100</td></tr>`)
         .join("");
 
-      const unlockedIds = data.unlocked[stId] || [];
       document.getElementById("notesGrid").innerHTML = data.notes
         .map((n) => {
           const open = n.price === 0 || unlockedIds.includes(n.id);
